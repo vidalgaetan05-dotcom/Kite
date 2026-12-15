@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>KITE PRO 3D — Web & Mobile Kitesurf Sim</title>
+<style>
+:root {
+--safe-top: env(safe-area-inset-top, 0px);
+--safe-bottom: env(safe-area-inset-bottom, 0px);
+--safe-left: env(safe-area-inset-left, 0px);
+--safe-right: env(safe-area-inset-right, 0px);
+--primary: #00e5ff;
+--accent: #ff6d00;
+--glass: rgba(10, 22, 38, 0.72);
+--glass-border: rgba(255, 255, 255, 0.16);
+}
+• {
+box-sizing: border-box;
+margin: 0;
+padding: 0;
+user-select: none;
+-webkit-user-select: none;
+touch-action: none;
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+html, body {
+width: 100%;
+height: 100%;
+overflow: hidden;
+background: #061526;
+color: #fff;
+}
+#game-canvas {
+position: fixed;
+inset: 0;
+width: 100%;
+height: 100%;
+display: block;
+z-index: 1;
+}
+
+/* PORTRAIT WARNING */
+#portrait-overlay {
+display: none;
+position: fixed;
+inset: 0;
+z-index: 9999;
+background: #07192c;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+text-align: center;
+padding: 24px;
+}
+@media (orientation: portrait) {
+#portrait-overlay { display: flex; }
+}
+.phone-rotate-icon {
+width: 64px;
+height: 110px;
+border: 4px solid var(--primary);
+border-radius: 14px;
+margin-bottom: 20px;
+animation: rotatePhone 2s infinite ease-in-out;
+}
+@keyframes rotatePhone {
+0%, 20% { transform: rotate(0deg); }
+50%, 80% { transform: rotate(-90deg); }
+100% { transform: rotate(0deg); }
+}
+
+/* HUD LAYER */
+#hud {
+position: fixed;
+inset: 0;
+z-index: 10;
+pointer-events: none;
+padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(12px + var(--safe-left));
+display: flex;
+flex-direction: column;
+justify-content: space-between;
+}
+.hud-top {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+gap: 8px;
+}
+.hud-pill {
+background: var(--glass);
+backdrop-filter: blur(8px);
+-webkit-backdrop-filter: blur(8px);
+border: 1px solid var(--glass-border);
+border-radius: 14px;
+padding: 6px 12px;
+display: flex;
+align-items: center;
+gap: 10px;
+font-size: 13px;
+font-weight: 700;
+pointer-events: auto;
+}
+.hud-btn {
+min-width: 48px;
+min-height: 48px;
+border-radius: 14px;
+background: var(--glass);
+border: 1px solid var(--glass-border);
+color: #fff;
+font-size: 18px;
+display: flex;
+align-items: center;
+justify-content: center;
+cursor: pointer;
+pointer-events: auto;
+transition: transform 0.1s, background 0.15s;
+}
+.hud-btn:active { transform: scale(0.92); background: rgba(0, 229, 255, 0.3); }
+
+/* WIND & KITE RADAR */
+.wind-widget { display: flex; align-items: center; gap: 8px; }
+#wind-arrow {
+width: 24px;
+height: 24px;
+border-radius: 50%;
+border: 2px solid var(--primary);
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 13px;
+}
+#kite-window-radar {
+width: 66px;
+height: 36px;
+border-top-left-radius: 36px;
+border-top-right-radius: 36px;
+border: 2px solid rgba(255,255,255,0.35);
+border-bottom: none;
+position: relative;
+background: radial-gradient(circle at 50% 100%, rgba(255,23,68,0.45), rgba(0,229,255,0.15) 70%);
+overflow: hidden;
+}
+#kite-dot {
+position: absolute;
+width: 8px;
+height: 8px;
+border-radius: 50%;
+background: #fff;
+box-shadow: 0 0 6px var(--primary);
+transform: translate(-50%, -50%);
+left: 50%;
+top: 20%;
+}
+.power-bar-wrap {
+width: 80px;
+height: 10px;
+background: rgba(255,255,255,0.15);
+border-radius: 6px;
+overflow: hidden;
+}
+#power-fill {
+height: 100%;
+width: 40%;
+background: linear-gradient(90deg, #00e676, #ffea00, #ff1744);
+transition: width 0.08s linear;
+}
+
+/* CENTER NOTIFICATIONS & TRICKS */
+#center-banner {
+position: fixed;
+top: 20%;
+left: 50%;
+transform: translateX(-50%);
+z-index: 15;
+text-align: center;
+pointer-events: none;
+}
+#trick-text {
+font-size: 24px;
+font-weight: 900;
+text-transform: uppercase;
+color: var(--primary);
+text-shadow: 0 3px 12px rgba(0,0,0,0.85);
+letter-spacing: 1px;
+}
+#sub-alert {
+font-size: 14px;
+font-weight: 700;
+color: #ffd54f;
+text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+margin-top: 4px;
+}
+
+/* TOUCH CONTROLS */
+#touch-layer {
+position: fixed;
+inset: 0;
+z-index: 12;
+pointer-events: none;
+}
+#left-touch-zone {
+position: absolute;
+left: 0;
+bottom: 0;
+width: 48%;
+height: 75%;
+pointer-events: auto;
+}
+#joystick-base {
+position: absolute;
+width: 116px;
+height: 116px;
+border-radius: 50%;
+border: 2px solid rgba(0, 229, 255, 0.45);
+background: rgba(0, 229, 255, 0.08);
+transform: translate(-50%, -50%);
+display: none;
+pointer-events: none;
+}
+#joystick-stick {
+position: absolute;
+width: 48px;
+height: 48px;
+border-radius: 50%;
+background: radial-gradient(circle, #fff, var(--primary));
+box-shadow: 0 0 14px rgba(0, 229, 255, 0.7);
+left: 50%;
+top: 50%;
+transform: translate(-50%, -50%);
+}
+
+#right-controls {
+position: absolute;
+right: calc(16px + var(--safe-right));
+bottom: calc(16px + var(--safe-bottom));
+display: flex;
+flex-direction: column;
+align-items: flex-end;
+gap: 10px;
+pointer-events: auto;
+}
+body.left-handed #left-touch-zone { left: auto; right: 0; }
+body.left-handed #right-controls { right: auto; left: calc(16px + var(--safe-left)); align-items: flex-start; }
+
+.air-actions {
+display: flex;
+gap: 8px;
+opacity: 0;
+transform: translateY(10px);
+pointer-events: none;
+transition: opacity 0.15s, transform 0.15s;
+}
+.air-actions.visible {
+opacity: 1;
+transform: translateY(0);
+pointer-events: auto;
+}
+.action-btn {
+min-width: 56px;
+min-height: 56px;
+padding: 0 12px;
+border-radius: 18px;
+background: rgba(12, 28, 48, 0.82);
+border: 2px solid rgba(255,255,255,0.28);
+color: #fff;
+font-weight: 800;
+font-size: 12px;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.action-btn:active, .action-btn.active {
+background: var(--primary);
+color: #051322;
+border-color: #fff;
+}
+#btn-pop {
+width: 84px;
+height: 84px;
+border-radius: 50%;
+background: radial-gradient(circle at 30% 30%, #ff9100, #ff3d00);
+border: 3px solid rgba(255,255,255,0.7);
+color: #fff;
+font-size: 15px;
+font-weight: 900;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+box-shadow: 0 6px 20px rgba(255, 61, 0, 0.5);
+position: relative;
+overflow: hidden;
+}
+#pop-charge-ring {
+position: absolute;
+inset: 0;
+background: rgba(255,255,255,0.35);
+transform: scaleY(0);
+transform-origin: bottom;
+pointer-events: none;
+}
+
+/* DRAWERS */
+.drawer {
+position: fixed;
+top: 0;
+bottom: 0;
+width: min(440px, 88vw);
+background: rgba(8, 19, 34, 0.94);
+backdrop-filter: blur(14px);
+-webkit-backdrop-filter: blur(14px);
+border-left: 1px solid var(--glass-border);
+z-index: 50;
+padding: calc(14px + var(--safe-top)) calc(16px + var(--safe-right)) calc(14px + var(--safe-bottom)) 16px;
+display: flex;
+flex-direction: column;
+transform: translateX(105%);
+transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+overflow-y: auto;
+}
+.drawer.right { right: 0; }
+.drawer.left { left: 0; border-left: none; border-right: 1px solid var(--glass-border); transform: translateX(-105%); padding-left: calc(16px + var(--safe-left)); }
+.drawer.open { transform: translateX(0); }
+.drawer-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding-bottom: 10px;
+border-bottom: 1px solid var(--glass-border);
+margin-bottom: 12px;
+}
+.drawer-header h2 { font-size: 18px; color: var(--primary); }
+
+/* GARAGE */
+#garage-modal {
+position: fixed;
+inset: 0;
+z-index: 60;
+background: linear-gradient(110deg, rgba(6,18,32,0.88) 0%, rgba(6,18,32,0.28) 55%, rgba(6,18,32,0.92) 100%);
+display: none;
+padding: calc(12px + var(--safe-top)) calc(16px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(16px + var(--safe-left));
+flex-direction: row;
+justify-content: space-between;
+}
+#garage-modal.open { display: flex; }
+.garage-col {
+width: 34%;
+max-width: 340px;
+background: var(--glass);
+border: 1px solid var(--glass-border);
+border-radius: 16px;
+padding: 12px;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+gap: 10px;
+}
+
+.control-group {
+background: rgba(255,255,255,0.05);
+border-radius: 12px;
+padding: 10px;
+margin-bottom: 8px;
+}
+.control-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+margin-bottom: 6px;
+font-size: 13px;
+}
+input[type="range"] { width: 100%; height: 32px; accent-color: var(--primary); }
+.pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+min-height: 40px;
+padding: 6px 12px;
+border-radius: 10px;
+background: rgba(255,255,255,0.08);
+border: 1px solid rgba(255,255,255,0.15);
+color: #fff;
+font-size: 12px;
+font-weight: 700;
+cursor: pointer;
+}
+.chip.selected { background: var(--primary); color: #041322; border-color: #fff; }
+.chip.locked { opacity: 0.5; border-style: dashed; }
+.stat-bar { height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; margin-top: 3px; }
+.stat-bar > div { height: 100%; background: var(--primary); }
+.primary-btn {
+min-height: 48px;
+border-radius: 12px;
+border: none;
+background: linear-gradient(90deg, #00e5ff, #00b0ff);
+color: #031323;
+font-weight: 900;
+font-size: 14px;
+padding: 0 16px;
+cursor: pointer;
+}
+.spot-card {
+background: rgba(255,255,255,0.06);
+border: 1px solid rgba(255,255,255,0.14);
+border-radius: 12px;
+padding: 10px;
+margin-bottom: 8px;
+cursor: pointer;
+}
+.spot-card.active { border-color: var(--primary); background: rgba(0, 229, 255, 0.14); }
+
+/* SPLASH */
+#splash-screen {
+position: fixed;
+inset: 0;
+z-index: 100;
+background: radial-gradient(circle at 50% 30%, #0e3b66, #040f1c);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+text-align: center;
+padding: 20px;
+}
+#splash-screen h1 {
+font-size: clamp(28px, 6vw, 48px);
+letter-spacing: 2px;
+background: linear-gradient(90deg, #fff, #00e5ff);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+margin-bottom: 8px;
+}
+.mode-cards { display: flex; gap: 12px; margin: 18px 0; flex-wrap: wrap; justify-content: center; }
+.mode-card {
+background: rgba(255,255,255,0.08);
+border: 1px solid rgba(255,255,255,0.2);
+border-radius: 16px;
+padding: 14px 18px;
+min-width: 140px;
+cursor: pointer;
+}
+.mode-card.selected { border-color: var(--primary); background: rgba(0, 229, 255, 0.18); }
+</style>
+</head>
+<body>
+
+<div id="portrait-overlay">
+<div class="phone-rotate-icon"></div>
+<h2>Tourne ton téléphone</h2>
+<p style="opacity:0.75; margin-top:8px;">Ce jeu de kitesurf 3D se joue en mode paysage.</p>
+</div>
+
+<canvas id="game-canvas"></canvas>
+
+<div id="splash-screen">
+<h1>KITE PRO 3D</h1>
+<p style="opacity:0.82; font-size:14px;">Physique organique • Rider articulé • Jeu Web & Mobile</p>
+<div class="mode-cards" id="splash-modes">
+<div class="mode-card selected" data-mode="tutorial">🎓 Tutoriel (2 min)</div>
+<div class="mode-card" data-mode="free">🌊 Session Libre</div>
+<div class="mode-card" data-mode="career">🏆 Défis Spot</div>
+<div class="mode-card" data-mode="race">🏁 Course Bouées</div>
+</div>
+<button class="primary-btn" id="btn-start-game" style="font-size:17px; padding:0 32px;">RIDER MAINTENANT</button>
+</div>
+
+<div id="hud">
+<div class="hud-top">
+<div style="display:flex; gap:6px; align-items:center;">
+<button class="hud-btn" id="btn-open-spots" title="Spots">🗺️</button>
+<button class="hud-btn" id="btn-open-garage" title="Matériel">🪁</button>
+<button class="hud-btn" id="btn-open-weather" title="Météo">🌬️</button>
+<div class="hud-pill">
+<span id="hud-coins">🪙 500</span>
+<span style="opacity:0.4">|</span>
+<span id="hud-score">0 pts</span>
+</div>
+</div>
+
+<div class="hud-pill wind-widget">
+<div id="wind-arrow">⬆️</div>
+<div>
+<div id="hud-wind-speed">18 nds</div>
+<div id="hud-wind-dir" style="font-size:10px; opacity:0.75;">Side-On</div>
+</div>
+<div id="kite-window-radar" title="Fenêtre de vent">
+<div id="kite-dot"></div>
+</div>
+<div>
+<div style="font-size:10px; opacity:0.75;">PUISSANCE</div>
+<div class="power-bar-wrap"><div id="power-fill"></div></div>
+</div>
+</div>
+
+<div style="display:flex; gap:6px; align-items:center;">
+<div class="hud-pill">
+<span id="hud-speed">0 nds</span>
+<span style="opacity:0.4">|</span>
+<span id="hud-alt">0.0 m</span>
+</div>
+<button class="hud-btn" id="btn-cam" title="Caméra">🎥</button>
+<button class="hud-btn" id="btn-replay" title="Replay Slow-Mo">⏪</button>
+<button class="hud-btn" id="btn-open-settings" title="Réglages">⚙️</button>
+</div>
+</div>
+
+<div id="center-banner">
+<div id="trick-text"></div>
+<div id="sub-alert"></div>
+</div>
+</div>
+
+<div id="touch-layer">
+<div id="left-touch-zone">
+<div id="joystick-base"><div id="joystick-stick"></div></div>
+</div>
+
+<div id="right-controls">
+<div class="air-actions" id="air-actions">
+<button class="action-btn" id="btn-rot-l">↺<br>ROT G</button>
+<button class="action-btn" id="btn-grab">🤚<br>GRAB</button>
+<button class="action-btn" id="btn-boardoff">🛹<br>B-OFF</button>
+<button class="action-btn" id="btn-loop">➰<br>LOOP</button>
+<button class="action-btn" id="btn-rot-r">↻<br>ROT D</button>
+</div>
+<div style="display:flex; gap:10px; align-items:center;">
+<button class="action-btn" id="btn-unhook" style="min-height:48px;">🔗<br>UNHOOK</button>
+<button id="btn-pop">
+<div id="pop-charge-ring"></div>
+<span style="position:relative; z-index:2;">POP<br>SAUT</span>
+</button>
+</div>
+</div>
+</div>
+
+<!-- DRAWERS -->
+<div class="drawer left" id="drawer-spots">
+<div class="drawer-header">
+<h2>🗺️ Spots & Modes</h2>
+<button class="hud-btn" onclick="UI.closeDrawers()">✕</button>
+</div>
+<div class="control-group">
+<div class="control-row"><strong>Mode de jeu</strong></div>
+<div class="pill-group" id="drawer-mode-list">
+<button class="chip" data-mode="free">Libre</button>
+<button class="chip" data-mode="career">Carrière</button>
+<button class="chip" data-mode="race">Course</button>
+<button class="chip" data-mode="freestyle">Compétition 3m</button>
+<button class="chip" data-mode="tutorial">Tutoriel</button>
+</div>
+</div>
+<div id="spots-list"></div>
+</div>
+
+<div class="drawer right" id="drawer-weather">
+<div class="drawer-header">
+<h2>🌬️ Conditions & Météo</h2>
+<button class="hud-btn" onclick="UI.closeDrawers()">✕</button>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Force du vent</span><strong id="lbl-wind">18 nds</strong></div>
+<input type="range" id="inp-wind" min="0" max="45" value="18">
+<div id="wind-advice" style="font-size:11px; color:var(--primary); margin-top:4px;"></div>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Orientation du vent</span></div>
+<div class="pill-group" id="dir-chips">
+<button class="chip" data-dir="side">Side-Shore</button>
+<button class="chip selected" data-dir="side-on">Side-On</button>
+<button class="chip" data-dir="onshore">Onshore</button>
+<button class="chip" data-dir="offshore">⚠️ Offshore</button>
+</div>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Rafales</span><strong id="lbl-gust">15%</strong></div>
+<input type="range" id="inp-gust" min="0" max="60" value="15">
+<div class="control-row" style="margin-top:8px;"><span>État de la mer</span><strong id="lbl-waves">Clapot</strong></div>
+<input type="range" id="inp-waves" min="0" max="3" step="1" value="1">
+<div class="control-row" style="margin-top:8px;"><span>Heure / Ambiance</span></div>
+<div class="pill-group" id="time-chips">
+<button class="chip selected" data-time="day">☀️ Jour</button>
+<button class="chip" data-time="sunset">🌅 Couchant</button>
+<button class="chip" data-time="storm">⛈️ Orage</button>
+<button class="chip" data-time="night">🌙 Nuit</button>
+</div>
+</div>
+<div class="control-group" style="display:flex; gap:8px;">
+<button class="chip" id="btn-dyn-weather" style="flex:1;">🔄 Météo Dynamique: OFF</button>
+<button class="chip" id="btn-rand-weather" style="flex:1;">🎲 Aléatoire</button>
+</div>
+</div>
+
+<div class="drawer right" id="drawer-settings">
+<div class="drawer-header">
+<h2>⚙️ Réglages</h2>
+<button class="hud-btn" onclick="UI.closeDrawers()">✕</button>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Qualité Graphique</span></div>
+<div class="pill-group" id="quality-chips">
+<button class="chip" data-q="low">Bas (Eco)</button>
+<button class="chip selected" data-q="med">Moyen (60Hz)</button>
+<button class="chip" data-q="high">Élevé</button>
+</div>
+<div class="control-row" style="margin-top:10px;">
+<span>Mode Économie Batterie (30 FPS)</span>
+<input type="checkbox" id="chk-battery" style="width:24px;height:24px;">
+</div>
+</div>
+<div class="control-group">
+<div class="control-row">
+<span>Assistance Kite (Débutant)</span>
+<input type="checkbox" id="chk-assist" checked style="width:24px;height:24px;">
+</div>
+<div class="control-row">
+<span>Gyroscope Inclinaison</span>
+<input type="checkbox" id="chk-gyro" style="width:24px;height:24px;">
+</div>
+<div class="control-row">
+<span>Mode Gaucher</span>
+<input type="checkbox" id="chk-lefthand" style="width:24px;height:24px;">
+</div>
+<div class="control-row"><span>Sensibilité Pilotage</span><strong id="lbl-sens">1.0x</strong></div>
+<input type="range" id="inp-sens" min="0.5" max="2.0" step="0.1" value="1.0">
+</div>
+<div class="control-group">
+<div class="control-row"><span>Volume Audio</span><strong id="lbl-vol">70%</strong></div>
+<input type="range" id="inp-vol" min="0" max="100" value="70">
+</div>
+</div>
+
+<!-- GARAGE -->
+<div id="garage-modal">
+<div class="garage-col">
+<div class="drawer-header" style="margin-bottom:4px;"><h2>🪁 Kite & Barre</h2></div>
+<div class="control-group">
+<div class="control-row"><span>Slots Sauvegarde</span></div>
+<div class="pill-group" id="preset-slots">
+<button class="chip selected" data-slot="0">Slot 1</button>
+<button class="chip" data-slot="1">Slot 2</button>
+<button class="chip" data-slot="2">Slot 3</button>
+</div>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Type d'aile</span></div>
+<div class="pill-group" id="kite-types"></div>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Surface</span><strong id="lbl-kite-size">9 m²</strong></div>
+<input type="range" id="inp-kite-size" min="5" max="17" step="1" value="9">
+<div class="control-row"><span>Lignes</span><strong id="lbl-line-len">22 m</strong></div>
+<input type="range" id="inp-line-len" min="15" max="30" step="1" value="22">
+<div class="control-row"><span>Couleur Aile</span></div>
+<div class="pill-group" id="kite-colors"></div>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Harnais</span></div>
+<div class="pill-group" id="harness-types">
+<button class="chip selected" data-h="waist">Ceinture (Freestyle)</button>
+<button class="chip" data-h="seat">Culotte (Confort)</button>
+</div>
+</div>
+</div>
+
+<div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; align-items:center; pointer-events:none; padding:10px;">
+<div class="hud-pill" style="pointer-events:auto;"><span>Glisse pour tourner le rider en 3D</span></div>
+<button class="primary-btn" id="btn-close-garage" style="pointer-events:auto; padding:0 28px;">VALIDER & RIDER</button>
+</div>
+
+<div class="garage-col">
+<div class="drawer-header" style="margin-bottom:4px;"><h2>🏄 Planche & Stats</h2></div>
+<div class="control-group">
+<div class="control-row"><span>Type de planche</span></div>
+<div class="pill-group" id="board-types"></div>
+</div>
+<div class="control-group">
+<div class="control-row"><span>Longueur</span><strong id="lbl-board-len">136 cm</strong></div>
+<input type="range" id="inp-board-len" min="128" max="175" step="1" value="136">
+<div class="control-row"><span>Flex / Rocker</span><strong id="lbl-board-flex">Moyen</strong></div>
+<input type="range" id="inp-board-flex" min="1" max="3" step="1" value="2">
+<div class="control-row"><span>Couleur Planche</span></div>
+<div class="pill-group" id="board-colors"></div>
+</div>
+<div class="control-group" id="gear-stats"></div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/**
+• ============================================================================
+• KITE PRO 3D — PHYSIQUE FUN & RIDER ARTICULÉ HUMAIN
+• ============================================================================
+*/
+const PHYSICS_CONSTANTS = {
+FIXED_DT: 1 / 60,
+GRAVITY: 9.2, // Légèrement plus aérien pour un hang-time fun
+AIR_DENSITY: 1.24,
+WATER_DRAG: 0.28, // Glisse plus fluide et rapide sur l'eau
+EDGE_GRIP: 3.1, // Meilleur crantage pour remonter au vent et charger le pop
+UPWIND_EFFICIENCY: 0.56,
+POP_BASE_IMPULSE: 6.4, // Pop plus vif et réactif
+POP_MAX_BONUS: 5.2,
+KITE_BASE_SPEED: 2.85, // Pilotage plus réactif et vivant
+CRASH_LANDING_ANGLE: 1.05, // Réceptions plus fun et permissives
+KNOTS_TO_MS: 0.514444,
+MS_TO_KNOTS: 1.94384
+};
+
+const PWAManager = {
+init() {
+try {
+const manifest = {
+name: "KITE PRO 3D",
+short_name: "KitePro3D",
+start_url: ".",
+display: "fullscreen",
+orientation: "landscape",
+background_color: "#061526",
+theme_color: "#00e5ff"
+};
+const link = document.createElement('link');
+link.rel = 'manifest';
+link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
+document.head.appendChild(link);
+} catch (e) {}
+}
+};
+
+const AudioEngine = {
+ctx: null, masterGain: null, windGain: null, windFilter: null, waterGain: null, waterFilter: null,
+initialized: false, volume: 0.7,
+
+init() {
+if (this.initialized) return;
+try {
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+this.ctx = new AudioCtx();
+this.masterGain = this.ctx.createGain();
+this.masterGain.gain.value = this.volume;
+this.masterGain.connect(this.ctx.destination);
+
+const bufSize = this.ctx.sampleRate * 2;
+const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+const data = noiseBuf.getChannelData(0);
+for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+const windSrc = this.ctx.createBufferSource();
+windSrc.buffer = noiseBuf; windSrc.loop = true;
+this.windFilter = this.ctx.createBiquadFilter();
+this.windFilter.type = 'bandpass'; this.windFilter.frequency.value = 340; this.windFilter.Q.value = 2.2;
+this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.05;
+windSrc.connect(this.windFilter); this.windFilter.connect(this.windGain); this.windGain.connect(this.masterGain);
+windSrc.start();
+
+const waterSrc = this.ctx.createBufferSource();
+waterSrc.buffer = noiseBuf; waterSrc.loop = true;
+this.waterFilter = this.ctx.createBiquadFilter();
+this.waterFilter.type = 'lowpass'; this.waterFilter.frequency.value = 850;
+this.waterGain = this.ctx.createGain(); this.waterGain.gain.value = 0;
+waterSrc.connect(this.waterFilter); this.waterFilter.connect(this.waterGain); this.waterGain.connect(this.masterGain);
+waterSrc.start();
+
+this.initialized = true;
+} catch (e) {}
+},
+
+update(appWindKnots, speedMs, inAir, power) {
+if (!this.initialized || !this.ctx) return;
+if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+const now = this.ctx.currentTime;
+this.windGain.gain.setTargetAtTime(0.04 + Math.min(1, appWindKnots / 40) * 0.22 + power * 0.08, now, 0.08);
+this.windFilter.frequency.setTargetAtTime(240 + Math.min(1, appWindKnots / 40) * 600, now, 0.08);
+this.waterGain.gain.setTargetAtTime(inAir ? 0 : Math.min(1, speedMs / 15) * 0.3, now, 0.06);
+this.waterFilter.frequency.setTargetAtTime(450 + Math.min(1, speedMs / 15) * 1400, now, 0.06);
+},
+
+playSplash(intensity = 0.7) {
+if (!this.initialized) return;
+const now = this.ctx.currentTime;
+const osc = this.ctx.createOscillator();
+const gain = this.ctx.createGain();
+osc.type = 'triangle';
+osc.frequency.setValueAtTime(150, now);
+osc.frequency.exponentialRampToValueAtTime(40, now + 0.32);
+gain.gain.setValueAtTime(0.35 * intensity, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+osc.connect(gain); gain.connect(this.masterGain);
+osc.start(now); osc.stop(now + 0.36);
+},
+
+playPop() {
+if (!this.initialized) return;
+const now = this.ctx.currentTime;
+const osc = this.ctx.createOscillator();
+const gain = this.ctx.createGain();
+osc.type = 'sine';
+osc.frequency.setValueAtTime(190, now);
+osc.frequency.exponentialRampToValueAtTime(460, now + 0.13);
+gain.gain.setValueAtTime(0.25, now);
+gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+osc.connect(gain); gain.connect(this.masterGain);
+osc.start(now); osc.stop(now + 0.16);
+},
+
+setVolume(v) {
+this.volume = v;
+if (this.masterGain) this.masterGain.gain.value = v;
+}
+};
+
+const GEAR_CATALOG = {
+kites: [
+{ id: 'delta', name: 'Delta Freeride', power: 1.0, turn: 1.05, stability: 1.15, relaunch: 1.25, price: 0 },
+{ id: 'bow', name: 'Bow Big-Air', power: 1.22, turn: 0.95, stability: 1.1, relaunch: 1.1, price: 300 },
+{ id: 'hybrid', name: 'Hybride Wave', power: 1.08, turn: 1.22, stability: 1.0, relaunch: 1.05, price: 600 },
+{ id: 'ckite', name: 'C-Kite Pro', power: 1.18, turn: 1.38, stability: 0.85, relaunch: 0.8, price: 1000 }
+ ],
+boards: [
+{ id: 'twintip', name: 'Twin-Tip', glide: 1.1, pop: 1.25, upwind: 1.08, chop: 1.05, price: 0 },
+{ id: 'surf', name: 'Directionnelle Surf', glide: 1.25, pop: 0.95, upwind: 1.15, chop: 1.3, price: 450 },
+{ id: 'foil', name: 'Hydrofoil Carbone', glide: 1.65, pop: 0.85, upwind: 1.5, chop: 1.45, price: 1200 }
+ ],
+colors: ['#00e5ff', '#ff3d00', '#ffea00', '#00e676', '#d500f9', '#ffffff']
+};
+
+const GearSystem = {
+currentSlot: 0,
+unlocked: ['delta', 'twintip'],
+coins: 500,
+slots: [
+{ kiteType: 'delta', kiteSize: 10, lineLen: 22, kiteColor: '#00e5ff', boardType: 'twintip', boardLen: 138, boardFlex: 2, boardColor: '#ff3d00', harness: 'waist' },
+{ kiteType: 'bow', kiteSize: 12, lineLen: 24, kiteColor: '#ffea00', boardType: 'twintip', boardLen: 140, boardFlex: 2, boardColor: '#00e5ff', harness: 'seat' },
+{ kiteType: 'hybrid', kiteSize: 8, lineLen: 20, kiteColor: '#d500f9', boardType: 'surf', boardLen: 165, boardFlex: 1, boardColor: '#00e676', harness: 'waist' }
+ ],
+
+load() {
+try {
+const saved = JSON.parse(localStorage.getItem('kitepro3d_save_v2'));
+if (saved) {
+this.coins = saved.coins ?? 500;
+this.unlocked = saved.unlocked ?? ['delta', 'twintip'];
+if (saved.slots) this.slots = saved.slots;
+this.currentSlot = saved.currentSlot ?? 0;
+}
+} catch (e) {}
+},
+
+save() {
+try {
+localStorage.setItem('kitepro3d_save_v2', JSON.stringify({
+coins: this.coins, unlocked: this.unlocked, slots: this.slots, currentSlot: this.currentSlot
+}));
+} catch (e) {}
+},
+
+getActive() { return this.slots[this.currentSlot]; },
+
+computeStats() {
+const g = this.getActive();
+const kSpec = GEAR_CATALOG.kites.find(k => k.id === g.kiteType) || GEAR_CATALOG.kites[0];
+const bSpec = GEAR_CATALOG.boards.find(b => b.id === g.boardType) || GEAR_CATALOG.boards[0];
+const sizeFactor = g.kiteSize / 9.5;
+const lineTurnFactor = 22 / g.lineLen;
+return {
+power: Math.min(100, Math.round(58 * kSpec.power * sizeFactor)),
+turn: Math.min(100, Math.round(72 * kSpec.turn * (1 / Math.sqrt(sizeFactor)) * lineTurnFactor)),
+stability: Math.min(100, Math.round(70 * kSpec.stability)),
+glide: Math.min(100, Math.round(68 * bSpec.glide * (g.boardLen / 138))),
+pop: Math.min(100, Math.round(72 * bSpec.pop)),
+idealWindMin: Math.max(6, Math.round(85 / g.kiteSize)),
+idealWindMax: Math.min(45, Math.round(230 / g.kiteSize))
+};
+}
+};
+
+const SPOTS = [
+{
+id: 'lemorne', name: 'Le Morne (Lagon)', desc: 'Eau turquoise plate, vent régulier, idéal freestyle.',
+wind: 19, dir: 'side-on', waves: 0, waterColor: 0x00bfa5, skyBot: 0xb2ebf2,
+challenge: { type: 'height', target: 5.5, label: 'Sautez à plus de 5.5m de haut' },
+hazards: [{ x: 140, z: -80, r: 18, type: 'reef' }]
+},
+{
+id: 'tarifa', name: 'Tarifa (Grande Plage)', desc: 'Vent soutenu, clapot joueur, big air massif.',
+wind: 26, dir: 'side', waves: 2, waterColor: 0x0277bd, skyBot: 0x90caf9,
+challenge: { type: 'score', target: 1200, label: 'Scorez 1 200 pts sur un saut' },
+hazards: [{ x: -120, z: 90, r: 22, type: 'swimzone' }]
+},
+{
+id: 'maui', name: 'Hookipa / Maui (Vagues)', desc: 'Houle puissante, kickers naturels pour aérials.',
+wind: 22, dir: 'side-on', waves: 3, waterColor: 0x006064, skyBot: 0x80deea,
+challenge: { type: 'hangtime', target: 3.0, label: 'Restez 3.0s en l'air' },
+hazards: [{ x: 90, z: 120, r: 16, type: 'rocks' }]
+},
+{
+id: 'garda', name: 'Lac de Garde (Montagnes)', desc: 'Vent thermique entre les falaises.',
+wind: 20, dir: 'onshore', waves: 1, waterColor: 0x00838f, skyBot: 0x9fa8da,
+challenge: { type: 'rotation', target: 360, label: 'Posez un 360° propre' },
+hazards: [{ x: -160, z: -130, r: 25, type: 'cliff' }]
+},
+{
+id: 'dakhla', name: 'Dakhla (Marée Basse)', desc: 'Bancs de sable et eau miroir ultra-rapide.',
+wind: 24, dir: 'side-on', waves: 0, waterColor: 0x26a69a, skyBot: 0xffe082,
+challenge: { type: 'speed', target: 24, label: 'Atteignez 24 nœuds de vitesse' },
+hazards: [{ x: 110, z: 40, r: 20, type: 'sandbar' }]
+},
+{
+id: 'racebay', name: 'Baie des Bouées (Course)', desc: 'Parcours slalom balisé.',
+wind: 20, dir: 'side', waves: 1, waterColor: 0x01579b, skyBot: 0xb3e5fc,
+challenge: { type: 'buoys', target: 5, label: 'Passez les 5 bouées de course' },
+hazards: [{ x: 0, z: -160, r: 15, type: 'cable' }]
+}
+];
+
+const PhysicsEngine = {
+state: {
+pos: new THREE.Vector3(0, 0, 0),
+vel: new THREE.Vector3(0, 0, 0),
+heading: Math.PI * 0.5,
+roll: 0,
+airRotY: 0,
+airFlipX: 0,
+inAir: false,
+crashed: false,
+crashTimer: 0,
+waterStartProgress: 0,
+popCharge: 0,
+chargingPop: false,
+unhooked: false,
+grabbing: false,
+boardOff: false,
+kiteLooping: false,
+kiteLoopAngle: 0,
+kiteTheta: 0.25,
+kitePhi: 0.72,
+barSheet: 0.58,
+kitePower: 0,
+apparentWindKnots: 19,
+jumpPeakHeight: 0,
+jumpAirTime: 0,
+jumpRotationTotal: 0,
+tricksDone: new Set(),
+comboCount: 0,
+lastLandTime: 0,
+landingSquash: 0,
+carveLean: 0
+},
+
+env: {
+windKnots: 19,
+windDir: 'side-on',
+windAngle: 0,
+gustFactor: 0.15,
+waveLevel: 1,
+timeOfDay: 'day',
+dynamicWeather: false,
+simTime: 0
+},
+
+bestJumpReplay: [],
+currentJumpBuffer: [],
+isReplaying: false,
+replayIndex: 0,
+
+resetRider() {
+const s = this.state;
+s.pos.set(0, 0, 0);
+s.vel.set(4.5, 0, 0);
+s.heading = Math.PI * 0.5;
+s.roll = 0; s.airRotY = 0; s.airFlipX = 0;
+s.inAir = false; s.crashed = false;
+s.kiteTheta = 0.28; s.kitePhi = 0.72; s.barSheet = 0.58;
+s.unhooked = false; s.kiteLooping = false;
+s.landingSquash = 0; s.carveLean = 0;
+},
+
+getWaveHeight(x, z, t) {
+const lvl = this.env.waveLevel;
+if (lvl === 0) return Math.sin(x * 0.16 + t * 1.6) * 0.04;
+const amp = lvl * 0.44;
+return Math.sin(x * 0.09 + z * 0.05 + t * 2.1) * amp + Math.cos(x * 0.22 - z * 0.18 + t * 3.4) * (amp * 0.35);
+},
+
+updateWindAngle() {
+const map = { 'side': 0, 'side-on': -Math.PI * 0.25, 'onshore': -Math.PI * 0.5, 'offshore': Math.PI * 0.5 };
+this.env.windAngle = map[this.env.windDir] ?? 0;
+},
+
+step(dt, input, assistMode) {
+if (this.isReplaying) return;
+const s = this.state;
+const env = this.env;
+env.simTime += dt;
+this.updateWindAngle();
+
+if (s.landingSquash > 0) s.landingSquash = Math.max(0, s.landingSquash - dt * 3.2);
+
+if (env.dynamicWeather) {
+env.windKnots = Math.max(8, Math.min(36, env.windKnots + Math.sin(env.simTime * 0.13) * 0.02));
+}
+
+const gust = 1 + Math.sin(env.simTime * 1.8) * Math.cos(env.simTime * 0.9) * env.gustFactor;
+const effectiveWindKnots = Math.max(11, env.windKnots); // Garde toujours un vent jouable et fun
+const trueWindMs = effectiveWindKnots * gust * PHYSICS_CONSTANTS.KNOTS_TO_MS;
+const windDirVec = new THREE.Vector3(Math.cos(env.windAngle), 0, -Math.sin(env.windAngle));
+
+const appWindVec = windDirVec.clone().multiplyScalar(trueWindMs).sub(new THREE.Vector3(s.vel.x, 0, s.vel.z));
+const appWindMs = Math.max(2.0, appWindVec.length());
+s.apparentWindKnots = appWindMs * PHYSICS_CONSTANTS.MS_TO_KNOTS;
+
+if (s.crashed) {
+s.crashTimer -= dt;
+s.vel.multiplyScalar(0.92);
+s.pos.y = this.getWaveHeight(s.pos.x, s.pos.z, env.simTime);
+if (Math.abs(input.steerX) > 0.2 || input.doubleTap || s.crashTimer <= 0) {
+s.waterStartProgress += dt * (1.6 + Math.abs(input.steerX) * 1.4);
+if (s.waterStartProgress >= 1.0 || input.doubleTap) {
+s.crashed = false;
+s.waterStartProgress = 0;
+s.kitePhi = 0.72;
+s.kiteTheta = input.steerX >= 0 ? 0.35 : -0.35;
+s.vel.copy(windDirVec).multiplyScalar(6.0);
+s.landingSquash = 0.6;
+UI.notify('WATER START !', 'C'est reparti !');
+input.doubleTap = false;
+}
+}
+return;
+}
+
+const stats = GearSystem.computeStats();
+const turnRate = PHYSICS_CONSTANTS.KITE_BASE_SPEED * (stats.turn / 75);
+
+if (s.kiteLooping) {
+s.kiteLoopAngle += dt * 8.2;
+s.kiteTheta = Math.sin(s.kiteLoopAngle) * 0.88;
+s.kitePhi = 0.52 + Math.cos(s.kiteLoopAngle) * 0.4;
+if (s.kiteLoopAngle >= Math.PI * 2) {
+s.kiteLooping = false;
+s.kiteLoopAngle = 0;
+}
+} else {
+s.kiteTheta += input.steerX * turnRate * dt;
+if (assistMode && Math.abs(input.steerX) < 0.08) {
+s.kiteTheta *= (1 - dt * 1.5);
+s.kitePhi += (0.76 - s.kitePhi) * dt * 1.3;
+}
+const targetPhi = THREE.MathUtils.clamp(0.42 + input.sheetY * 0.55 - Math.abs(s.kiteTheta) * 0.22, 0.14, 0.98);
+s.kitePhi += (targetPhi - s.kitePhi) * dt * 4.2;
+}
+s.kiteTheta = THREE.MathUtils.clamp(s.kiteTheta, -0.98, 0.98);
+
+const targetSheet = s.unhooked ? 1.0 : THREE.MathUtils.clamp(0.55 + input.sheetY * 0.45, 0.2, 1.0);
+s.barSheet += (targetSheet - s.barSheet) * dt * 9;
+
+const powerZoneFactor = (1 - s.kitePhi * 0.55) * (0.55 + Math.abs(s.kiteTheta) * 0.75) + (s.kiteLooping ? 0.75 : 0);
+const dynamicPressure = 0.5 * PHYSICS_CONSTANTS.AIR_DENSITY * appWindMs * appWindMs;
+const rawLift = dynamicPressure * (stats.power / 50) * s.barSheet * powerZoneFactor * 0.042;
+s.kitePower = THREE.MathUtils.clamp(rawLift / 15, 0, 1.25);
+
+const perpWind = new THREE.Vector3(-windDirVec.z, 0, windDirVec.x);
+const kiteWorldDir = windDirVec.clone().addScaledVector(perpWind, s.kiteTheta * 1.35).normalize();
+const waveY = this.getWaveHeight(s.pos.x, s.pos.z, env.simTime);
+
+if (!s.inAir) {
+s.pos.y = waveY;
+
+const desiredHeading = Math.atan2(kiteWorldDir.z, kiteWorldDir.x);
+let diff = desiredHeading - s.heading;
+while (diff > Math.PI) diff -= Math.PI * 2;
+while (diff < -Math.PI) diff += Math.PI * 2;
+s.heading += diff * dt * 3.4;
+
+// Inclinaison dynamique de crantage (carve)
+const targetCarve = THREE.MathUtils.clamp(-s.kiteTheta * 0.55 - input.steerX * 0.25, -0.65, 0.65);
+s.carveLean += (targetCarve - s.carveLean) * dt * 8;
+s.roll = s.carveLean;
+
+const forward = new THREE.Vector3(Math.cos(s.heading), 0, Math.sin(s.heading));
+const right = new THREE.Vector3(-forward.z, 0, forward.x);
+
+const pullForce = kiteWorldDir.clone().multiplyScalar(rawLift * 1.55);
+const upwindLift = windDirVec.clone().multiplyScalar(-rawLift * PHYSICS_CONSTANTS.UPWIND_EFFICIENCY * (stats.glide / 70));
+
+s.vel.addScaledVector(pullForce, dt);
+s.vel.addScaledVector(upwindLift, dt);
+
+const fwdSpeed = s.vel.dot(forward);
+const latSpeed = s.vel.dot(right);
+const dampedFwd = fwdSpeed * (1 - PHYSICS_CONSTANTS.WATER_DRAG * dt * (75 / stats.glide));
+const dampedLat = latSpeed * (1 - PHYSICS_CONSTANTS.EDGE_GRIP * dt * 3.4);
+
+s.vel.copy(forward).multiplyScalar(dampedFwd).addScaledVector(right, dampedLat);
+
+// Vitesse planing minimale fun
+if (s.vel.length() < 3.5 && env.windKnots >= 8) {
+s.vel.addScaledVector(forward, 4.5 * dt);
+}
+
+if (s.chargingPop) {
+s.popCharge = Math.min(1, s.popCharge + dt * 1.65);
+}
+
+const waveSlope = this.getWaveHeight(s.pos.x + forward.x * 1.2, s.pos.z + forward.z * 1.2, env.simTime) - waveY;
+if (input.triggerPop || (waveSlope > 0.25 && fwdSpeed > 8.0 && env.waveLevel >= 2)) {
+const launchBoost = input.triggerPop
+? (PHYSICS_CONSTANTS.POP_BASE_IMPULSE + s.popCharge * PHYSICS_CONSTANTS.POP_MAX_BONUS) * (stats.pop / 75)
+: waveSlope * 20;
+const kiteLiftBonus = s.kitePhi * s.kitePower * 8.5;
+s.vel.y = launchBoost + kiteLiftBonus;
+s.inAir = true;
+s.jumpPeakHeight = 0;
+s.jumpAirTime = 0;
+s.jumpRotationTotal = 0;
+s.airRotY = 0;
+s.airFlipX = 0;
+s.tricksDone.clear();
+this.currentJumpBuffer = [];
+input.triggerPop = false;
+s.chargingPop = false;
+s.popCharge = 0;
+s.landingSquash = -0.35; // Extension vers le haut au décollage
+AudioEngine.playPop();
+if (navigator.vibrate) navigator.vibrate(25);
+}
+} else {
+s.jumpAirTime += dt;
+const hangLift = s.kitePhi * s.barSheet * (appWindMs * 0.28) * (stats.power / 72);
+const loopDrop = s.kiteLooping ? -2.8 : 0;
+s.vel.y += (-PHYSICS_CONSTANTS.GRAVITY + hangLift + loopDrop) * dt;
+s.vel.addScaledVector(windDirVec, appWindMs * 0.14 * dt);
+
+const rotSpeed = 5.4;
+if (input.rotLeft) { s.airRotY += rotSpeed * dt; s.jumpRotationTotal += rotSpeed * dt; }
+if (input.rotRight) { s.airRotY -= rotSpeed * dt; s.jumpRotationTotal += rotSpeed * dt; }
+if (input.flipDir !== 0) {
+s.airFlipX += input.flipDir * 6.0 * dt;
+if (Math.abs(s.airFlipX) >= Math.PI * 2) {
+const name = input.flipDir > 0 ? 'FRONTROLL' : 'BACKROLL';
+s.tricksDone.add(name);
+UI.showTrick(name);
+s.airFlipX = 0;
+input.flipDir = 0;
+}
+}
+
+if (s.grabbing) s.tricksDone.add('INDY GRAB');
+if (s.boardOff) s.tricksDone.add('BOARD-OFF');
+if (s.unhooked) s.tricksDone.add('UNHOOKED');
+if (s.kiteLooping) s.tricksDone.add('KITELOOP');
+
+const alt = s.pos.y - waveY;
+if (alt > s.jumpPeakHeight) s.jumpPeakHeight = alt;
+
+this.currentJumpBuffer.push({
+pos: s.pos.clone(), heading: s.heading + s.airRotY, flipX: s.airFlipX,
+kiteTheta: s.kiteTheta, kitePhi: s.kitePhi, boardOff: s.boardOff, grabbing: s.grabbing
+});
+
+if (s.pos.y + s.vel.y * dt <= waveY && s.vel.y < 0) {
+s.pos.y = waveY;
+s.inAir = false;
+const flipError = Math.abs(s.airFlipX);
+
+if (!assistMode && (flipError > PHYSICS_CONSTANTS.CRASH_LANDING_ANGLE || s.boardOff)) {
+this.triggerCrash(s.boardOff ? 'Planche non rechaussée !' : 'Rotation inachevée !');
+} else {
+this.scoreJump();
+s.heading += s.airRotY;
+s.airRotY = 0;
+s.airFlipX = 0;
+s.vel.y = 0;
+s.landingSquash = 1.0; // Amorti souple des genoux à la réception !
+AudioEngine.playSplash(0.5);
+if (navigator.vibrate) navigator.vibrate(35);
+}
+}
+}
+
+s.pos.addScaledVector(s.vel, dt);
+this.checkHazardsAndBounds();
+},
+
+triggerCrash(reason) {
+const s = this.state;
+s.crashed = true; s.inAir = false; s.crashTimer = 2.5; s.waterStartProgress = 0;
+s.comboCount = 0; s.airRotY = 0; s.airFlipX = 0; s.boardOff = false; s.grabbing = false;
+AudioEngine.playSplash(1.0);
+if (navigator.vibrate) navigator.vibrate([70, 35, 100]);
+UI.notify('CHUTE !', reason + ' (Double-tap ou joystick pour relancer)');
+},
+
+scoreJump() {
+const s = this.state;
+if (s.jumpPeakHeight < 0.5 && s.tricksDone.size === 0) return;
+const rots = Math.round(s.jumpRotationTotal / Math.PI) * 180;
+if (rots >= 180) s.tricksDone.add(ROTATION ${rots}°`);
+
+const now = performance.now();
+if (now - s.lastLandTime < 9000) s.comboCount++;
+else s.comboCount = 1;
+s.lastLandTime = now;
+
+const basePts = Math.round(s.jumpPeakHeight * 95 + s.jumpAirTime * 75 + s.tricksDone.size * 250 + rots * 1.4);
+const totalPts = basePts * s.comboCount;
+Progression.addScore(totalPts, s.jumpPeakHeight, s.jumpAirTime, rots);
+
+if (this.currentJumpBuffer.length > 15) this.bestJumpReplay = 
+{totalPts}), s.comboCount &gt; 1 ?COMBO x
+[...this.currentJumpBuffer];
+{s.jumpPeakHeight.toFixed(1)}m • ${s.jumpAirTime.toFixed(1)}s);
+},
+
+checkHazardsAndBounds() {
+const s = this.state;
+if (Math.abs(s.pos.x) > 450) s.vel.x *= -0.6;
+if (Math.abs(s.pos.z) > 450) s.vel.z *= -0.6;
+for (const h of Progression.currentSpot.hazards) {
+if (Math.hypot(s.pos.x - h.x, s.pos.z - h.z) < h.r && !s.inAir && !s.crashed) {
+this.triggerCrash('Obstacle touché (' + h.type + ') !');
+}
+}
+if (Progression.mode === 'race') Progression.checkBuoy(s.pos);
+}
+};
+
+/**
+• ============================================================================
+• RENDERER 3D — RIDER ARTICULÉ HUMAIN & ANIMATION ORGANIQUE
+• ============================================================================
+*/
+const Renderer3D = {
+scene: null, camera: null, renderer: null, waterMesh: null, waterGeo: null,
+riderRoot: null, boardMesh: null,
+// Articulations anatomiques du rider
+pelvisPivot: null, torsoPivot: null, headPivot: null,
+leftHipPivot: null, leftKneePivot: null,
+rightHipPivot: null, rightKneePivot: null,
+leftShoulderPivot: null, leftElbowPivot: null,
+rightShoulderPivot: null, rightElbowPivot: null,
+barMesh: null,
+
+kiteGroup: null, kiteCanopy: null, kiteLines: null, sprayParticles: null,
+spotObjects: [], aiKiters: [], buoyMeshes: [],
+quality: 'med', cameraMode: 0, garageMode: false, garageYaw: 0.7, garagePitch: 0.22,
+
+init() {
+const canvas = document.getElementById('game-canvas');
+this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+this.scene = new THREE.Scene();
+this.scene.fog = new THREE.FogExp2(0x80deea, 0.0017);
+this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 1200);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x004d40, 0.9);
+this.scene.add(hemi);
+this.sunLight = new THREE.DirectionalLight(0xfffde7, 0.95);
+this.sunLight.position.set(80, 140, 60);
+this.scene.add(this.sunLight);
+
+this.buildWater();
+this.buildArticulatedRiderAndKite();
+this.buildSpray();
+this.autoDetectQuality();
+window.addEventListener('resize', () => this.onResize());
+},
+
+autoDetectQuality() {
+const cores = navigator.hardwareConcurrency || 4;
+this.setQuality(cores <= 2 ? 'low' : 'med');
+},
+
+setQuality(q) {
+this.quality = q;
+const dpr = window.devicePixelRatio || 1;
+const scale = q === 'low' ? 0.65 : (q === 'med' ? Math.min(1.25, dpr) : Math.min(2.0, dpr));
+this.renderer.setPixelRatio(scale);
+this.renderer.setSize(window.innerWidth, window.innerHeight);
+},
+
+buildWater() {
+this.waterGeo = new THREE.PlaneGeometry(1000, 1000, 56, 56);
+this.waterGeo.rotateX(-Math.PI / 2);
+const mat = new THREE.MeshPhongMaterial({ color: 0x00bfa5, shininess: 85, specular: 0x80deea, flatShading: true });
+this.waterMesh = new THREE.Mesh(this.waterGeo, mat);
+this.scene.add(this.waterMesh);
+},
+
+buildArticulatedRiderAndKite() {
+this.riderRoot = new THREE.Group();
+
+// Planche
+const boardGeo = new THREE.BoxGeometry(1.52, 0.055, 0.44);
+const boardMat = new THREE.MeshLambertMaterial({ color: 0xff3d00 });
+this.boardMesh = new THREE.Mesh(boardGeo, boardMat);
+this.riderRoot.add(this.boardMesh);
+
+const suitMat = new THREE.MeshLambertMaterial({ color: 0x1565c0 });
+const limbMat = new THREE.MeshLambertMaterial({ color: 0x263238 });
+const skinMat = new THREE.MeshLambertMaterial({ color: 0xffcc99 });
+
+// Bassin (centre de gravité articulé)
+this.pelvisPivot = new THREE.Group();
+this.pelvisPivot.position.set(0, 0.58, 0);
+this.riderRoot.add(this.pelvisPivot);
+
+const pelvisMesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.22), limbMat);
+this.pelvisPivot.add(pelvisMesh);
+
+// Buste / Torse articulé
+this.torsoPivot = new THREE.Group();
+this.torsoPivot.position.set(0, 0.08, 0);
+this.pelvisPivot.add(this.torsoPivot);
+
+const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.54, 0.22), suitMat);
+torsoMesh.position.y = 0.27;
+this.torsoPivot.add(torsoMesh);
+
+// Tête + casque/lunettes
+this.headPivot = new THREE.Group();
+this.headPivot.position.set(0, 0.58, 0);
+this.torsoPivot.add(this.headPivot);
+
+const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), skinMat);
+headMesh.position.y = 0.13;
+this.headPivot.add(headMesh);
+
+const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
+visor.position.set(0, 0.14, 0.12);
+this.headPivot.add(visor);
+
+// Fonction utilitaire pour créer une jambe articulée (hanche -> genou -> pied)
+const createLeg = (xOffset) => {
+const hip = new THREE.Group();
+hip.position.set(xOffset, -0.04, 0);
+this.pelvisPivot.add(hip);
+
+const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.34, 8), limbMat);
+thigh.position.y = -0.17;
+hip.add(thigh);
+
+const knee = new THREE.Group();
+knee.position.set(0, -0.34, 0);
+hip.add(knee);
+
+const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.048, 0.32, 8), limbMat);
+shin.position.y = -0.16;
+knee.add(shin);
+
+const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.24), new THREE.MeshLambertMaterial({ color: 0x111111 }));
+foot.position.set(0, -0.32, 0.04);
+knee.add(foot);
+
+return { hip, knee };
+};
+
+const leftLeg = createLeg(-0.14);
+this.leftHipPivot = leftLeg.hip;
+this.leftKneePivot = leftLeg.knee;
+
+const rightLeg = createLeg(0.14);
+this.rightHipPivot = rightLeg.hip;
+this.rightKneePivot = rightLeg.knee;
+
+// Fonction utilitaire pour créer un bras articulé (épaule -> coude -> main)
+const createArm = (xOffset) => {
+const shoulder = new THREE.Group();
+shoulder.position.set(xOffset, 0.48, 0);
+this.torsoPivot.add(shoulder);
+
+const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.28, 8), suitMat);
+upperArm.position.y = -0.14;
+shoulder.add(upperArm);
+
+const elbow = new THREE.Group();
+elbow.position.set(0, -0.28, 0);
+shoulder.add(elbow);
+
+const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.04, 0.26, 8), skinMat);
+forearm.position.y = -0.13;
+elbow.add(forearm);
+
+return { shoulder, elbow };
+};
+
+const leftArm = createArm(-0.24);
+this.leftShoulderPivot = leftArm.shoulder;
+this.leftElbowPivot = leftArm.elbow;
+
+const rightArm = createArm(0.24);
+this.rightShoulderPivot = rightArm.shoulder;
+this.rightElbowPivot = rightArm.elbow;
+
+// Barre de contrôle
+this.barMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.56, 6), new THREE.MeshBasicMaterial({ color: 0x212121 }));
+this.barMesh.rotation.z = Math.PI / 2;
+this.barMesh.position.set(0, 0.92, 0.34);
+this.riderRoot.add(this.barMesh);
+
+this.scene.add(this.riderRoot);
+
+// KITE
+this.kiteGroup = new THREE.Group();
+const kiteGeo = new THREE.CylinderGeometry(2.3, 2.3, 1.35, 14, 1, true, -Math.PI * 0.43, Math.PI * 0.86);
+kiteGeo.rotateZ(Math.PI / 2);
+const kiteMat = new THREE.MeshLambertMaterial({ color: 0x00e5ff, side: THREE.DoubleSide });
+this.kiteCanopy = new THREE.Mesh(kiteGeo, kiteMat);
+this.kiteGroup.add(this.kiteCanopy);
+this.scene.add(this.kiteGroup);
+
+const lineGeo = new THREE.BufferGeometry().setFromPoints([
+new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
+ ]);
+this.kiteLines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+this.kiteLines.frustumCulled = false;
+this.scene.add(this.kiteLines);
+
+this.updateGearAppearance();
+},
+
+updateArticulatedPose(s, dt, isGrabbing, isBoardOff, kiteTheta) {
+const t = PhysicsEngine.env.simTime;
+const speed = s.vel.length();
+const waveFlex = Math.sin(t * 7.5) * Math.min(0.25, speed * 0.02);
+const squash = s.landingSquash;
+
+// 1. Bassin & Genoux : plient dans le clapot, à l'appel du pop et à la réception
+const popBend = s.chargingPop ? s.popCharge * 0.45 : 0;
+const baseKneeBend = 0.28 + waveFlex + popBend + squash * 0.55;
+const baseHipBend = -0.22 - waveFlex * 0.7 - popBend * 0.6 - squash * 0.45;
+
+this.pelvisPivot.position.y = 0.62 - squash * 0.14 - popBend * 0.12;
+this.pelvisPivot.rotation.x = baseHipBend;
+// Inclinaison latérale humaine pour compenser la traction du kite (crantage)
+this.pelvisPivot.rotation.z = -s.carveLean * 0.55;
+
+this.leftHipPivot.rotation.x = -0.35 + (isGrabbing ? -0.45 : 0);
+this.leftKneePivot.rotation.x = 0.65 + baseKneeBend + (isGrabbing ? 0.55 : 0);
+
+this.rightHipPivot.rotation.x = -0.25 + (isGrabbing ? -0.35 : 0);
+this.rightKneePivot.rotation.x = 0.55 + baseKneeBend + (isGrabbing ? 0.45 : 0);
+
+// 2. Buste & Tête : contre-poids naturel + regard vers l'avant et le kite
+this.torsoPivot.rotation.x = 0.24 + (s.inAir ? -0.12 : 0.08) + squash * 0.2;
+this.torsoPivot.rotation.z = -s.carveLean * 0.45;
+this.torsoPivot.rotation.y = -kiteTheta * 0.35;
+
+this.headPivot.rotation.x = -0.18;
+this.headPivot.rotation.y = kiteTheta * 0.45;
+
+// 3. Bras : tiennent la barre et suivent le pilotage, ou partent en Grab / Board-Off
+const steerTwist = kiteTheta * 0.45;
+if (isGrabbing) {
+// Main droite tendue vers la carre de la planche
+this.rightShoulderPivot.rotation.set(0.95, 0, -0.35);
+this.rightElbowPivot.rotation.set(-0.35, 0, 0);
+this.leftShoulderPivot.rotation.set(-0.5, 0, 0.55);
+this.leftElbowPivot.rotation.set(-0.6, 0, 0);
+this.barMesh.visible = false;
+} else if (isBoardOff) {
+// Bras ouverts pour l'équilibre en l'air
+this.leftShoulderPivot.rotation.set(-0.3, 0, 1.15 + Math.sin(t * 10) * 0.15);
+this.leftElbowPivot.rotation.set(-0.4, 0, 0);
+this.rightShoulderPivot.rotation.set(-0.3, 0, -1.15 - Math.cos(t * 10) * 0.15);
+this.rightElbowPivot.rotation.set(-0.4, 0, 0);
+this.barMesh.visible = true;
+} else {
+this.barMesh.visible = true;
+const sheetReach = (s.barSheet - 0.5) * 0.35;
+this.leftShoulderPivot.rotation.set(-0.85 + sheetReach, steerTwist * 0.5, 0.22);
+this.leftElbowPivot.rotation.set(-0.65, 0, 0);
+this.rightShoulderPivot.rotation.set(-0.85 + sheetReach, steerTwist * 0.5, -0.22);
+this.rightElbowPivot.rotation.set(-0.65, 0, 0);
+}
+},
+
+updateGearAppearance() {
+const g = GearSystem.getActive();
+if (!this.kiteCanopy || !this.boardMesh) return;
+this.kiteCanopy.material.color.set(g.kiteColor);
+const scaleK = g.kiteSize / 9.5;
+this.kiteCanopy.scale.set(scaleK, scaleK, scaleK);
+
+this.boardMesh.material.color.set(g.boardColor);
+const lenScale = g.boardLen / 138;
+this.boardMesh.scale.set(lenScale, g.boardType === 'foil' ? 2.4 : 1, g.boardType === 'surf' ? 1.25 : 1);
+},
+
+buildSpray() {
+const count = 50;
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+this.sprayParticles = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.38, transparent: true, opacity: 0.8 }));
+this.scene.add(this.sprayParticles);
+},
+
+loadSpotScenery(spot) {
+this.spotObjects.forEach(o => this.scene.remove(o)); this.spotObjects = [];
+this.aiKiters.forEach(a => this.scene.remove(a.mesh)); this.aiKiters = [];
+this.buoyMeshes.forEach(b => this.scene.remove(b)); this.buoyMeshes = [];
+
+this.waterMesh.material.color.setHex(spot.waterColor);
+this.scene.background = new THREE.Color(spot.skyBot);
+this.scene.fog.color.setHex(spot.skyBot);
+
+const beach = new THREE.Mesh(
+new THREE.BoxGeometry(1000, 4, 180),
+new THREE.MeshLambertMaterial({ color: spot.id === 'garda' ? 0x546e7a : 0xf4d03f })
+);
+beach.position.set(0, 1.2, 290);
+this.scene.add(beach); this.spotObjects.push(beach);
+
+const decoCount = this.quality === 'low' ? 10 : 20;
+for (let i = 0; i < decoCount; i++) {
+const x = (i - decoCount / 2) * 44 + (Math.random() * 14);
+if (spot.id === 'garda' || spot.id === 'maui') {
+const h = 35 + Math.random() * 50;
+const mtn = new THREE.Mesh(new THREE.ConeGeometry(30 + Math.random() * 18, h, 6), new THREE.MeshLambertMaterial({ color: 0x37474f }));
+mtn.position.set(x, h / 2 - 2, 260 + Math.random() * 55);
+this.scene.add(mtn); this.spotObjects.push(mtn);
+} else {
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 8, 5), new THREE.MeshLambertMaterial({ color: 0x6d4c41 }));
+trunk.position.set(x, 6, 215 + Math.random() * 25);
+const leaves = new THREE.Mesh(new THREE.ConeGeometry(3.2, 2.5, 6), new THREE.MeshLambertMaterial({ color: 0x2e7d32 }));
+leaves.position.y = 4.2; trunk.add(leaves);
+this.scene.add(trunk); this.spotObjects.push(trunk);
+}
+}
+
+for (const h of spot.hazards) {
+const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(h.r * 0.65, 0), new THREE.MeshLambertMaterial({ color: h.type === 'swimzone' ? 0xff1744 : 0x455a64 }));
+rock.position.set(h.x, 1.5, h.z);
+this.scene.add(rock); this.spotObjects.push(rock);
+}
+
+const buoyCoords = [[60, -40], [130, -110], [40, -180], [-70, -130], [-20, -40]];
+buoyCoords.forEach((c, idx) => {
+const buoy = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5, 8), new THREE.MeshLambertMaterial({ color: idx === 0 ? 0x00e676 : 0xff9100 }));
+buoy.position.set(c[0], 2, c[1]);
+this.scene.add(buoy); this.buoyMeshes.push(buoy);
+});
+
+for (let i = 0; i < 3; i++) {
+const aiGroup = new THREE.Group();
+const wing = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.8, 1.2), new THREE.MeshBasicMaterial({ color: GEAR_CATALOG.colors[i + 1] }));
+wing.position.y = 14;
+aiGroup.add(wing);
+this.scene.add(aiGroup);
+this.aiKiters.push({ mesh: aiGroup, phase: i * 2.1, r: 90 + i * 35 });
+}
+},
+
+applyTimeOfDay(time) {
+const presets = {
+day: { bg: 0x80deea, light: 0xfffde7, intensity: 0.95 },
+sunset: { bg: 0xff8a65, light: 0xffcc80, intensity: 0.85 },
+storm: { bg: 0x37474f, light: 0x90a4ae, intensity: 0.55 },
+night: { bg: 0x0a192f, light: 0x5c6bc0, intensity: 0.4 }
+};
+const p = presets[time] || presets.day;
+this.scene.background.setHex(p.bg);
+this.scene.fog.color.setHex(p.bg);
+this.sunLight.color.setHex(p.light);
+this.sunLight.intensity = p.intensity;
+},
+
+render(dt) {
+const s = PhysicsEngine.state;
+const env = PhysicsEngine.env;
+
+const posAttr = this.waterGeo.attributes.position;
+for (let i = 0; i < posAttr.count; i++) {
+const vx = posAttr.getX(i) + s.pos.x;
+const vz = posAttr.getZ(i) + s.pos.z;
+posAttr.setY(i, PhysicsEngine.getWaveHeight(vx, vz, env.simTime));
+}
+posAttr.needsUpdate = true;
+this.waterMesh.position.set(s.pos.x, 0, s.pos.z);
+
+let rPos = s.pos, rHead = s.heading + s.airRotY, rFlip = s.airFlipX, kTheta = s.kiteTheta, kPhi = s.kitePhi, bOff = s.boardOff, grab = s.grabbing;
+if (PhysicsEngine.isReplaying && PhysicsEngine.bestJumpReplay.length > 0) {
+const frame = PhysicsEngine.bestJumpReplay[Math.floor(PhysicsEngine.replayIndex)];
+if (frame) {
+rPos = frame.pos; rHead = frame.heading; rFlip = frame.flipX;
+kTheta = frame.kiteTheta; kPhi = frame.kitePhi; bOff = frame.boardOff; grab = frame.grabbing;
+}
+PhysicsEngine.replayIndex += 0.45;
+if (PhysicsEngine.replayIndex >= PhysicsEngine.bestJumpReplay.length) {
+PhysicsEngine.isReplaying = false;
+UI.notify('FIN DU REPLAY', '');
+}
+}
+
+this.riderRoot.position.copy(rPos);
+this.riderRoot.rotation.set(rFlip, -rHead, s.crashed ? 1.25 : s.roll);
+this.boardMesh.position.y = bOff ? 0.92 : 0;
+this.boardMesh.rotation.z = bOff ? 0.65 : 0;
+
+this.updateArticulatedPose(s, dt, grab, bOff, kTheta);
+
+const g = GearSystem.getActive();
+const lineLen = g.lineLen * 0.72;
+const windDirVec = new THREE.Vector3(Math.cos(env.windAngle), 0, -Math.sin(env.windAngle));
+const perpWind = new THREE.Vector3(-windDirVec.z, 0, windDirVec.x);
+
+const horDist = Math.cos(kPhi * Math.PI * 0.46) * lineLen;
+const verDist = Math.sin(kPhi * Math.PI * 0.46) * lineLen + 2.5;
+
+const kitePos = rPos.clone().addScaledVector(windDirVec, horDist).addScaledVector(perpWind, kTheta * lineLen * 0.85);
+kitePos.y = rPos.y + verDist;
+
+this.kiteGroup.position.copy(kitePos);
+this.kiteGroup.lookAt(rPos.x, rPos.y + 1, rPos.z);
+this.kiteGroup.rotateZ(kTheta * 0.9);
+
+const lArr = this.kiteLines.geometry.attributes.position.array;
+lArr[0] = rPos.x; lArr[1] = rPos.y + 0.9; lArr[2] = rPos.z;
+lArr[3] = kitePos.x - perpWind.x * 1.4; lArr[4] = kitePos.y; lArr[5] = kitePos.z - perpWind.z * 1.4;
+lArr[6] = rPos.x; lArr[7] = rPos.y + 0.9; lArr[8] = rPos.z;
+lArr[9] = kitePos.x + perpWind.x * 1.4; lArr[10] = kitePos.y; lArr[11] = kitePos.z + perpWind.z * 1.4;
+this.kiteLines.geometry.attributes.position.needsUpdate = true;
+
+const spArr = this.sprayParticles.geometry.attributes.position.array;
+const speed = s.vel.length();
+for (let i = 0; i < spArr.length; i += 3) {
+if (!s.inAir && speed > 3) {
+spArr[i] = rPos.x + (Math.random() - 0.5) * 1.5;
+spArr[i + 1] = rPos.y + Math.random() * 0.85;
+spArr[i + 2] = rPos.z + (Math.random() - 0.5) * 1.5;
+} else {
+spArr[i + 1] = -20;
+}
+}
+this.sprayParticles.geometry.attributes.position.needsUpdate = true;
+
+this.aiKiters.forEach(ai => {
+ai.phase += dt * 0.25;
+ai.mesh.position.set(Math.cos(ai.phase) * ai.r, 0, Math.sin(ai.phase * 0.7) * ai.r - 60);
+});
+
+if (this.garageMode) {
+const camDist = 4.2;
+this.camera.position.set(
+rPos.x + Math.sin(this.garageYaw) * camDist,
+rPos.y + 1.2 + Math.sin(this.garagePitch) * 1.8,
+rPos.z + Math.cos(this.garageYaw) * camDist
+);
+this.camera.lookAt(rPos.x, rPos.y + 0.85, rPos.z);
+} else {
+const camOffsets = [
+new THREE.Vector3(-windDirVec.x * 10.5, 4.8, -windDirVec.z * 10.5),
+new THREE.Vector3(-windDirVec.x * 17, 12.5, -windDirVec.z * 17 + 7),
+new THREE.Vector3(-Math.cos(s.heading) * 3.8, 2.0, -Math.sin(s.heading) * 3.8),
+null
+ ];
+if (this.cameraMode === 3) {
+this.camera.position.lerp(kitePos, 0.2);
+this.camera.lookAt(rPos);
+} else {
+this.camera.position.lerp(rPos.clone().add(camOffsets[this.cameraMode]), 0.15);
+this.camera.lookAt(rPos.clone().lerp(kitePos, 0.22));
+}
+}
+
+this.renderer.render(this.scene, this.camera);
+},
+
+onResize() {
+if (!this.camera || !this.renderer) return;
+this.camera.aspect = window.innerWidth / window.innerHeight;
+this.camera.updateProjectionMatrix();
+this.renderer.setSize(window.innerWidth, window.innerHeight);
+}
+};
+
+const InputManager = {
+state: { steerX: 0, sheetY: 0, triggerPop: false, rotLeft: false, rotRight: false, flipDir: 0, doubleTap: false },
+sensitivity: 1.0, gyroEnabled: false, gyroBaseGamma: 0, joyTouchId: null, joyOrigin: { x: 0, y: 0 },
+lastTapTime: 0, swipeStart: null,
+
+init() {
+const zone = document.getElementById('left-touch-zone');
+const base = document.getElementById('joystick-base');
+const stick = document.getElementById('joystick-stick');
+
+zone.addEventListener('touchstart', e => {
+e.preventDefault(); AudioEngine.init();
+const now = performance.now();
+if (now - this.lastTapTime < 280) this.state.doubleTap = true;
+this.lastTapTime = now;
+if (this.joyTouchId === null) {
+const t = e.changedTouches[0];
+this.joyTouchId = t.identifier;
+this.joyOrigin = { x: t.clientX, y: t.clientY };
+base.style.left = t.clientX + 'px'; base.style.top = t.clientY + 'px'; base.style.display = 'block';
+stick.style.transform = 'translate(-50%, -50%)';
+}
+}, { passive: false });
+
+zone.addEventListener('touchmove', e => {
+e.preventDefault();
+for (const t of e.changedTouches) {
+if (t.identifier === this.joyTouchId) {
+const maxR = 46;
+let dx = (t.clientX - this.joyOrigin.x) * this.sensitivity;
+let dy = (t.clientY - this.joyOrigin.y) * this.sensitivity;
+const dist = Math.hypot(dx, dy);
+if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+stick.style.transform = translate(calc(-50% +${dx}px), calc(-50% + ${dy}px));
+this.state.steerX = dx / maxR;
+this.state.sheetY = -dy / maxR;
+}
+}
+}, { passive: false });
+
+const endJoy = e => {
+for (const t of e.changedTouches) {
+if (t.identifier === this.joyTouchId) {
+this.joyTouchId = null; base.style.display = 'none';
+this.state.steerX = 0; this.state.sheetY = 0;
+}
+}
+};
+zone.addEventListener('touchend', endJoy); zone.addEventListener('touchcancel', endJoy);
+
+const btnPop = document.getElementById('btn-pop');
+btnPop.addEventListener('touchstart', e => {
+e.preventDefault(); AudioEngine.init();
+if (!PhysicsEngine.state.inAir && !PhysicsEngine.state.crashed) PhysicsEngine.state.chargingPop = true;
+}, { passive: false });
+btnPop.addEventListener('touchend', e => {
+e.preventDefault();
+if (PhysicsEngine.state.chargingPop) this.state.triggerPop = true;
+}, { passive: false });
+
+this.bindHold('btn-rot-l', v => this.state.rotLeft = v);
+this.bindHold('btn-rot-r', v => this.state.rotRight = v);
+this.bindHold('btn-grab', v => PhysicsEngine.state.grabbing = v);
+this.bindHold('btn-boardoff', v => PhysicsEngine.state.boardOff = v);
+
+document.getElementById('btn-loop').addEventListener('touchstart', e => { e.preventDefault(); PhysicsEngine.state.kiteLooping = true; });
+document.getElementById('btn-unhook').addEventListener('touchstart', e => {
+e.preventDefault();
+PhysicsEngine.state.unhooked = !PhysicsEngine.state.unhooked;
+e.currentTarget.classList.toggle('active', PhysicsEngine.state.unhooked);
+});
+
+const canvas = document.getElementById('game-canvas');
+canvas.addEventListener('touchstart', e => {
+AudioEngine.init();
+const t = e.changedTouches[0];
+this.swipeStart = { x: t.clientX, y: t.clientY };
+});
+canvas.addEventListener('touchmove', e => {
+if (!this.swipeStart) return;
+const t = e.changedTouches[0];
+const dx = t.clientX - this.swipeStart.x;
+const dy = t.clientY - this.swipeStart.y;
+if (Renderer3D.garageMode) {
+Renderer3D.garageYaw -= dx * 0.012;
+Renderer3D.garagePitch = THREE.MathUtils.clamp(Renderer3D.garagePitch + dy * 0.008, -0.25, 0.75);
+this.swipeStart = { x: t.clientX, y: t.clientY };
+} else if (PhysicsEngine.state.inAir && Math.abs(dy) > 40) {
+this.state.flipDir = dy < 0 ? -1 : 1;
+this.swipeStart = null;
+}
+});
+
+window.addEventListener('deviceorientation', e => {
+if (!this.gyroEnabled || e.beta === null) return;
+this.state.steerX = THREE.MathUtils.clamp((e.beta - this.gyroBaseGamma) / 28, -1, 1) * this.sensitivity;
+});
+},
+
+bindHold(id, callback) {
+const el = document.getElementById(id);
+el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('active'); callback(true); }, { passive: false });
+el.addEventListener('touchend', e => { e.preventDefault(); el.classList.remove('active'); callback(false); }, { passive: false });
+}
+};
+
+const Progression = {
+currentSpot: SPOTS[0], mode: 'tutorial', score: 0, tutorialStep: 0, buoyIndex: 0, compTimer: 180,
+
+selectSpot(spotId) {
+this.currentSpot = SPOTS.find(s => s.id === spotId) || SPOTS[0];
+PhysicsEngine.env.windKnots = this.currentSpot.wind;
+PhysicsEngine.env.windDir = this.currentSpot.dir;
+PhysicsEngine.env.waveLevel = this.currentSpot.waves;
+Renderer3D.loadSpotScenery(this.currentSpot);
+PhysicsEngine.resetRider();
+UI.syncWeatherControls();
+UI.notify(this.currentSpot.name, this.currentSpot.challenge.label);
+},
+
+setMode(mode) {
+this.mode = mode; this.score = 0; this.tutorialStep = 0; this.buoyIndex = 0; this.compTimer = 180;
+PhysicsEngine.resetRider();
+if (mode === 'tutorial') UI.notify('TUTORIEL 1/3', 'Glisse le pouce gauche pour diriger le kite et prendre de la vitesse');
+else if (mode === 'career') UI.notify('DÉFI SPOT', this.currentSpot.challenge.label);
+else if (mode === 'race') UI.notify('COURSE AUX BOUÉES', 'Passe la bouée verte en premier !');
+},
+
+update(dt) {
+const s = PhysicsEngine.state;
+if (this.mode === 'tutorial') {
+const spd = s.vel.length() * PHYSICS_CONSTANTS.MS_TO_KNOTS;
+if (this.tutorialStep === 0 && spd > 9) {
+this.tutorialStep = 1;
+UI.notify('TUTORIEL 2/3', 'Maintiens POP à droite puis relâche pour décoller');
+} else if (this.tutorialStep === 1 && s.inAir && s.pos.y > 1.4) {
+this.tutorialStep = 2;
+UI.notify('TUTORIEL 3/3', 'En l'air : teste GRAB, ROTATION ou un swipe haut/bas !');
+} else if (this.tutorialStep === 2 && !s.inAir && this.score > 0) {
+this.tutorialStep = 3;
+UI.notify('TUTORIEL TERMINÉ !', 'Explore les 6 spots et le garage !');
+}
+} else if (this.mode === 'freestyle') {
+this.compTimer -= dt;
+if (this.compTimer <= 0) {
+this.compTimer = 180;
+UI.notify('FIN DU HEAT !', Score final :${this.score} pts`);
+this.score = 0;
+}
+}
+},
+
+addScore(pts, height, airTime, rots) {
+this.score += pts;
+GearSystem.coins += Math.round(pts * 0.15);
+GearSystem.save();
+if (this.mode === 'career') {
+const ch = this.currentSpot.challenge;
+if ((ch.type === 'height' && height >= ch.target) ||
+(ch.type === 'score' && pts >= ch.target) ||
+(ch.type === 'hangtime' && airTime >= ch.target) ||
+(ch.type === 'rotation' && rots >= ch.target)) {
+GearSystem.coins += 250;
+GearSystem.save();
+UI.notify('🏆 DÉFI RÉUSSI !', '+250 pièces débloquées !');
+}
+}
+},
+
+checkBuoy(pos) {
+const buoy = Renderer3D.buoyMeshes[this.buoyIndex];
+if (!buoy) return;
+if (Math.hypot(pos.x - buoy.position.x, pos.z - buoy.position.z) < 12) {
+buoy.material.color.setHex(0x00e5ff);
+this.buoyIndex++;
+if (this.buoyIndex >= Renderer3D.buoyMeshes.length) {
+GearSystem.coins += 300; GearSystem.save();
+UI.notify('🏁 COURSE TERMINÉE !', '+300 pièces !');
+this.buoyIndex = 0;
+} else {
+Renderer3D.buoyMeshes[this.buoyIndex].material.color.setHex(0x00e676);
+UI.notify(BOUÉE ${this.buoyIndex}/5`, 'Cap sur la bouée verte !');
+}
+}
+}
+};
+
+const UI = {
+bannerTimeout: null,
+
+init() {
+document.querySelectorAll('#splash-modes .mode-card').forEach(card => {
+card.addEventListener('click', () => {
+document.querySelectorAll('#splash-modes .mode-card').forEach(c => c.classList.remove('selected'));
+card.classList.add('selected');
+Progression.mode = card.dataset.mode;
+});
+});
+
+document.getElementById('btn-open-spots').onclick = () => this.openDrawer('drawer-spots');
+document.getElementById('btn-open-weather').onclick = () => this.openDrawer('drawer-weather');
+document.getElementById('btn-open-settings').onclick = () => this.openDrawer('drawer-settings');
+document.getElementById('btn-open-garage').onclick = () => this.openGarage();
+document.getElementById('btn-close-garage').onclick = () => this.closeGarage();
+
+document.getElementById('btn-cam').onclick = () => {
+Renderer3D.cameraMode = (Renderer3D.cameraMode + 1) % 4;
+const names = ['Caméra Suivi', 'Caméra Drone', 'Caméra GoPro', 'Vue Kite'];
+this.notify(names[Renderer3D.cameraMode], '');
+};
+
+document.getElementById('btn-replay').onclick = () => {
+if (PhysicsEngine.bestJumpReplay.length > 0) {
+PhysicsEngine.isReplaying = true; PhysicsEngine.replayIndex = 0;
+this.notify('REPLAY SLOW-MO', 'Meilleur saut de la session');
+} else {
+this.notify('AUCUN SAUT', 'Fais un saut pour voir le replay');
+}
+};
+
+this.buildSpotsUI(); this.buildWeatherUI(); this.buildSettingsUI(); this.buildGarageUI();
+},
+
+requestFullscreenLandscape() {
+try {
+if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+} catch (e) {}
+},
+
+openDrawer(id) { this.closeDrawers(); document.getElementById(id).classList.add('open'); },
+closeDrawers() { document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open')); },
+openGarage() { this.closeDrawers(); Renderer3D.garageMode = true; document.getElementById('garage-modal').classList.add('open'); this.refreshGarageUI(); },
+closeGarage() { Renderer3D.garageMode = false; document.getElementById('garage-modal').classList.remove('open'); GearSystem.save(); },
+
+buildSpotsUI() {
+const container = document.getElementById('spots-list');
+container.innerHTML = '';
+SPOTS.forEach(spot => {
+const card = document.createElement('div');
+card.className = 'spot-card' + (spot.id === Progression.currentSpot.id ? ' active' : '');
+card.innerHTML = &lt;div style="display:flex;justify-content:space-between;"&gt;&lt;strong&gt;${spot.name}</strong><span style="color:var(--primary)">
+const trickNames = 
+{spot.desc}</div>
+<div style="font-size:11px;color:#ffd54f;margin-top:4px;">🎯 ${spot.challenge.label}&lt;/div&gt;;
+card.onclick = () => { Progression.selectSpot(spot.id); this.buildSpotsUI(); this.closeDrawers(); };
+container.appendChild(card);
+});
+document.querySelectorAll('#drawer-mode-list .chip').forEach(btn => {
+btn.onclick = () => { Progression.setMode(btn.dataset.mode); this.closeDrawers(); };
+});
+},
+
+buildWeatherUI() {
+const inpWind = document.getElementById('inp-wind');
+inpWind.oninput = () => { PhysicsEngine.env.windKnots = Number(inpWind.value); this.syncWeatherControls(); };
+document.querySelectorAll('#dir-chips .chip').forEach(btn => {
+btn.onclick = () => {
+PhysicsEngine.env.windDir = btn.dataset.dir;
+this.syncWeatherControls();
+if (btn.dataset.dir === 'offshore') this.notify('⚠️ DANGER OFFSHORE', 'Le vent pousse vers le large !');
+};
+});
+document.getElementById('inp-gust').oninput = e => {
+PhysicsEngine.env.gustFactor = Number(e.target.value) / 100;
+document.getElementById('lbl-gust').textContent = e.target.value + '%';
+};
+document.getElementById('inp-waves').oninput = e => {
+const v = Number(e.target.value);
+PhysicsEngine.env.waveLevel = v;
+document.getElementById('lbl-waves').textContent = ['Plat', 'Clapot', 'Vagues', 'Grosse Houle'][v];
+};
+document.querySelectorAll('#time-chips .chip').forEach(btn => {
+btn.onclick = () => {
+document.querySelectorAll('#time-chips .chip').forEach(c => c.classList.remove('selected'));
+btn.classList.add('selected');
+PhysicsEngine.env.timeOfDay = btn.dataset.time;
+Renderer3D.applyTimeOfDay(btn.dataset.time);
+};
+});
+document.getElementById('btn-dyn-weather').onclick = e => {
+PhysicsEngine.env.dynamicWeather = !PhysicsEngine.env.dynamicWeather;
+e.target.textContent = 🔄 Météo Dynamique:${PhysicsEngine.env.dynamicWeather ? 'ON' : 'OFF'}`;
+};
+document.getElementById('btn-rand-weather').onclick = () => {
+PhysicsEngine.env.windKnots = Math.floor(12 + Math.random() * 22);
+const dirs = ['side', 'side-on', 'onshore', 'offshore'];
+PhysicsEngine.env.windDir = dirs[Math.floor(Math.random() * dirs.length)];
+PhysicsEngine.env.waveLevel = Math.floor(Math.random() * 4);
+this.syncWeatherControls();
+};
+},
+
+syncWeatherControls() {
+const w = Math.round(PhysicsEngine.env.windKnots);
+document.getElementById('inp-wind').value = w;
+document.getElementById('lbl-wind').textContent = w + ' nds';
+const recSize = Math.max(5, Math.min(17, Math.round(165 / Math.max(8, w))));
+document.getElementById('wind-advice').textContent = 💡 Taille de kite recommandée : ~${recSize} m²`;
+document.querySelectorAll('#dir-chips .chip').forEach(c => c.classList.toggle('selected', c.dataset.dir === PhysicsEngine.env.windDir));
+},
+
+buildSettingsUI() {
+document.querySelectorAll('#quality-chips .chip').forEach(btn => {
+btn.onclick = () => {
+document.querySelectorAll('#quality-chips .chip').forEach(c => c.classList.remove('selected'));
+btn.classList.add('selected');
+Renderer3D.setQuality(btn.dataset.q);
+};
+});
+document.getElementById('chk-battery').onchange = e => { GameLoop.targetFPS = e.target.checked ? 30 : 60; };
+document.getElementById('chk-gyro').onchange = e => {
+InputManager.gyroEnabled = e.target.checked;
+if (e.target.checked && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+DeviceOrientationEvent.requestPermission().catch(() => {});
+}
+};
+document.getElementById('chk-lefthand').onchange = e => { document.body.classList.toggle('left-handed', e.target.checked); };
+document.getElementById('inp-sens').oninput = e => {
+InputManager.sensitivity = Number(e.target.value);
+document.getElementById('lbl-sens').textContent = e.target.value + 'x';
+};
+document.getElementById('inp-vol').oninput = e => {
+const v = Number(e.target.value);
+AudioEngine.setVolume(v / 100);
+document.getElementById('lbl-vol').textContent = v + '%';
+};
+},
+
+buildGarageUI() {
+document.querySelectorAll('#preset-slots .chip').forEach(btn => {
+btn.onclick = () => {
+GearSystem.currentSlot = Number(btn.dataset.slot);
+document.querySelectorAll('#preset-slots .chip').forEach(c => c.classList.remove('selected'));
+btn.classList.add('selected');
+Renderer3D.updateGearAppearance(); this.refreshGarageUI();
+};
+});
+document.getElementById('inp-kite-size').oninput = e => { GearSystem.getActive().kiteSize = Number(e.target.value); Renderer3D.updateGearAppearance(); this.refreshGarageUI(); };
+document.getElementById('inp-line-len').oninput = e => { GearSystem.getActive().lineLen = Number(e.target.value); this.refreshGarageUI(); };
+document.getElementById('inp-board-len').oninput = e => { GearSystem.getActive().boardLen = Number(e.target.value); Renderer3D.updateGearAppearance(); this.refreshGarageUI(); };
+document.getElementById('inp-board-flex').oninput = e => { GearSystem.getActive().boardFlex = Number(e.target.value); this.refreshGarageUI(); };
+document.querySelectorAll('#harness-types .chip').forEach(btn => {
+btn.onclick = () => { GearSystem.getActive().harness = btn.dataset.h; this.refreshGarageUI(); };
+});
+},
+
+refreshGarageUI() {
+const g = GearSystem.getActive();
+const stats = GearSystem.computeStats();
+
+const kCont = document.getElementById('kite-types'); kCont.innerHTML = '';
+GEAR_CATALOG.kites.forEach(k => {
+const unlocked = GearSystem.unlocked.includes(k.id);
+const btn = document.createElement('button');
+btn.className = 'chip' + (g.kiteType === k.id ? ' selected' : '') + (!unlocked ? ' locked' : '');
+btn.textContent = unlocked ? k.name : 🔒${k.name} (${k.price}🪙);
+btn.onclick = () => {
+if (!unlocked) {
+if (GearSystem.coins >= k.price) { GearSystem.coins -= k.price; GearSystem.unlocked.push(k.id); } else return;
+}
+g.kiteType = k.id; Renderer3D.updateGearAppearance(); this.refreshGarageUI();
+};
+kCont.appendChild(btn);
+});
+
+const bCont = document.getElementById('board-types'); bCont.innerHTML = '';
+GEAR_CATALOG.boards.forEach(b => {
+const unlocked = GearSystem.unlocked.includes(b.id);
+const btn = document.createElement('button');
+btn.className = 'chip' + (g.boardType === b.id ? ' selected' : '') + (!unlocked ? ' locked' : '');
+btn.textContent = unlocked ? b.name : 🔒${b.name} (${b.price}🪙);
+btn.onclick = () => {
+if (!unlocked) {
+if (GearSystem.coins >= b.price) { GearSystem.coins -= b.price; GearSystem.unlocked.push(b.id); } else return;
+}
+g.boardType = b.id; Renderer3D.updateGearAppearance(); this.refreshGarageUI();
+};
+bCont.appendChild(btn);
+});
+
+const renderColors = (elId, prop) => {
+const cEl = document.getElementById(elId); cEl.innerHTML = '';
+GEAR_CATALOG.colors.forEach(col => {
+const swatch = document.createElement('button');
+swatch.className = 'chip' + (g[prop] === col ? ' selected' : '');
+swatch.style.background = col; swatch.style.minWidth = '36px';
+swatch.onclick = () => { g[prop] = col; Renderer3D.updateGearAppearance(); this.refreshGarageUI(); };
+cEl.appendChild(swatch);
+});
+};
+renderColors('kite-colors', 'kiteColor');
+renderColors('board-colors', 'boardColor');
+
+document.getElementById('inp-kite-size').value = g.kiteSize; document.getElementById('lbl-kite-size').textContent = g.kiteSize + ' m²';
+document.getElementById('inp-line-len').value = g.lineLen; document.getElementById('lbl-line-len').textContent = g.lineLen + ' m';
+document.getElementById('inp-board-len').value = g.boardLen; document.getElementById('lbl-board-len').textContent = g.boardLen + ' cm';
+document.getElementById('lbl-board-flex').textContent = ['Souple', 'Moyen', 'Rigide'][g.boardFlex - 1];
+document.querySelectorAll('#harness-types .chip').forEach(c => c.classList.toggle('selected', c.dataset.h === g.harness));
+
+document.getElementById('gear-stats').innerHTML = &lt;div style="font-size:12px;"&gt; &lt;div&gt;Plage de vent idéale : &lt;strong&gt;${stats.idealWindMin} - 
+{stats.power}%)<div class="stat-bar"><div style="width:
+{stats.turn}%)<div class="stat-bar"><div style="width:
+Array.from(s.tricksDone).join(' + ') || BIG AIR$
+{stats.glide}%)<div class="stat-bar"><div style="width:
+{s.jumpPeakHeight.toFixed(1)}m; UI.showTrick(
+{stats.pop}%)<div class="stat-bar"><div style="width:${stats.pop}%"&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt; &lt;/div&gt;;
+},
+
+updateHUD() {
+const s = PhysicsEngine.state; const env = PhysicsEngine.env;
+const speedKnots = s.vel.length() * PHYSICS_CONSTANTS.MS_TO_KNOTS;
+const alt = Math.max(0, s.pos.y - PhysicsEngine.getWaveHeight(s.pos.x, s.pos.z, env.simTime));
+
+document.getElementById('hud-coins').textContent = 🪙${GearSystem.coins}; document.getElementById('hud-score').textContent =
+
+{Math.round(env.windKnots)} nds; document.getElementById('hud-wind-dir').textContent = env.windDir.toUpperCase(); document.getElementById('wind-arrow').style.transform =rotate(
+
+{speedKnots.toFixed(1)} nds; document.getElementById('hud-alt').textContent =${alt.toFixed(1)} m;
+
+const dot = document.getElementById('kite-dot');
+dot.style.left = ``${50 + s.kiteTheta * 44}%; dot.style.top =${92 - s.kitePhi * 80}%;
+
+document.getElementById('power-fill').style.width = ``${Math.min(100, s.kitePower * 85)}%; document.getElementById('pop-charge-ring').style.transform =scaleY(${s.popCharge})`;
+document.getElementById('air-actions').classList.toggle('visible', s.inAir);
+},
+
+showTrick(title, sub = '') { this.notify(title, sub); },
+
+notify(title, sub) {
+document.getElementById('trick-text').textContent = title;
+document.getElementById('sub-alert').textContent = sub;
+clearTimeout(this.bannerTimeout);
+this.bannerTimeout = setTimeout(() => {
+document.getElementById('trick-text').textContent = '';
+document.getElementById('sub-alert').textContent = '';
+}, 3200);
+}
+};
+
+const GameLoop = {
+lastTime: 0, accumulator: 0, targetFPS: 60, paused: false,
+
+start() {
+document.addEventListener('visibilitychange', () => { this.paused = document.hidden; });
+const loop = now => {
+requestAnimationFrame(loop);
+if (this.paused) { this.lastTime = now; return; }
+const frameInterval = 1000 / this.targetFPS;
+const elapsed = now - this.lastTime;
+if (elapsed < frameInterval * 0.9) return;
+this.lastTime = now;
+
+const dt = Math.min(0.05, elapsed / 1000);
+this.accumulator += dt;
+const assist = document.getElementById('chk-assist').checked;
+
+while (this.accumulator >= PHYSICS_CONSTANTS.FIXED_DT) {
+PhysicsEngine.step(PHYSICS_CONSTANTS.FIXED_DT, InputManager.state, assist);
+Progression.update(PHYSICS_CONSTANTS.FIXED_DT);
+this.accumulator -= PHYSICS_CONSTANTS.FIXED_DT;
+}
+
+Renderer3D.render(dt);
+UI.updateHUD();
+AudioEngine.update(PhysicsEngine.state.apparentWindKnots, PhysicsEngine.state.vel.length(), PhysicsEngine.state.inAir, PhysicsEngine.state.kitePower);
+};
+requestAnimationFrame(loop);
+}
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+const btnStart = document.getElementById('btn-start-game');
+const splash = document.getElementById('splash-screen');
+
+if (btnStart && splash) {
+btnStart.addEventListener('click', () => {
+try { AudioEngine.init(); } catch (e) {}
+try { UI.requestFullscreenLandscape(); } catch (e) {}
+splash.style.display = 'none';
+try { Progression.setMode(Progression.mode); } catch (e) {}
+});
+}
+
+try {
+if (typeof THREE === 'undefined') {
+UI.notify('THREE.JS NON CHARGÉ', 'Vérifie ta connexion internet');
+return;
+}
+PWAManager.init();
+GearSystem.load();
+Renderer3D.init();
+InputManager.init();
+UI.init();
+Progression.selectSpot('lemorne');
+GameLoop.start();
+} catch (err) {
+console.error(err);
+UI.notify('ERREUR 3D', err && err.message ? err.message : 'Problème WebGL');
+}
+});
+</script>
+</body>
+</html>
